@@ -87,7 +87,7 @@ void inicializarEsferas(SphereCube spheres[], double r_p, double x, double y, do
     planet.setShaders(&shaderPlanet);
 
     GLfloat skyColor[3] = {0.0f, 0.0f, 1.0f}; // Verde
-    SphereCube sky(100, skyColor, 0.0, 0.0, 0.0, r_p * (1.0f + 0.3f), 0.0);
+    SphereCube sky(25, skyColor, 0.0, 0.0, 0.0, 82.46, 0.0);
     sky.setShaders(&shaderSky);
     sky.planetData.isAtmosphere = true;
 
@@ -95,7 +95,7 @@ void inicializarEsferas(SphereCube spheres[], double r_p, double x, double y, do
     //SphereCube planet(200, planetColor, 0.0, 0.0, 0.0, r_p, 0.0, "./heightmap/lua.png");
 
     GLfloat starColor[3] = {1.0f, 1.0f, 1.0f}; // Amarelo
-    SphereCube star(10, starColor, x, y, z, 1.0, 30.0);
+    SphereCube star(10, starColor, x, y, z, 1.0, 60.0);
     star.setShaders(&shaderStar);
 
     spheres[0] = sky;
@@ -243,9 +243,9 @@ void processarEntrada(GLFWwindow* janela, Camera& camera, float deltaTime)
     if (glfwGetKey(janela, GLFW_KEY_W) == GLFW_PRESS)
         camera.adjustPitch(deltaTime * 50.0f);
     if (glfwGetKey(janela, GLFW_KEY_UP) == GLFW_PRESS)
-        camera.changeMaxSpeed(0.01f);
+        camera.changeMaxSpeed(0.05f);
     if (glfwGetKey(janela, GLFW_KEY_DOWN) == GLFW_PRESS)
-        camera.changeMaxSpeed(-0.01f);
+        camera.changeMaxSpeed(-0.05f);
 
 }
 

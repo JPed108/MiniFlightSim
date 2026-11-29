@@ -8,6 +8,10 @@ varying vec3 vObjNormal;
 
 uniform float uTime;
 uniform float uPlanetRadius;
+uniform vec3 uSunPos;
+uniform vec3 uCameraPos;
+uniform vec3 uPlanetCenter;
+
 
 
 // Função de ruído obtida de: https://gist.github.com/clauswilke/c39feab04463b779200dfa68d6890b5a
@@ -16,7 +20,7 @@ uniform float uPlanetRadius;
 //	by Ian McEwan, Ashima Arts
 //
 
-#define NUM_OCTAVES 4
+#define NUM_OCTAVES 2
 
 vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
 vec4 taylorInvSqrt(vec4 r){return 1.79284291400159 - 0.85373472095314 * r;}
@@ -108,6 +112,9 @@ void main()
 
     vec3 dir = normalize(vObjPos);
 
+    vec3 localUp = normalize(uCameraPos - uPlanetCenter);
+    vec3 sunDir = normalize(uSunPos - uCameraPos);
+    vec3 viewDir = normalize(vViewPos - uCameraPos);
 
     float noise = fbm(dir * 8.0);
     // Adicionamos ruído na altura para quebrar a transição entre cores
@@ -123,7 +130,6 @@ void main()
     vec3 rock         = vec3(0.42, 0.39, 0.36);
     vec3 snow         = vec3(0.95, 0.96, 0.98);
     vec3 seaIce       = vec3(0.352, 0.731, 0.950);
-    vec3 skyColor     = vec3(0.529, 0.808, 0.922);
     // Misturamos os dois tipos de grama com base no ruído para quebrar a cor uniforme
     vec3 grassColor = mix(grass, grass2, smoothstep(0.3, 0.7, (noise + 1.0) * 0.5));
 
@@ -169,26 +175,21 @@ void main()
     vec3 wave_color = mix(shallowWater, vec3(1.0), wave);
     albedo = mix(albedo, wave_color, coast);
 
-    // Vetor em direção à câmera
-    vec3 V = normalize(-vViewPos);
-    // Vetor em direção à fonte de luz
-    vec3 L = normalize(gl_LightSource[0].position.xyz - vViewPos);
-
-
-    //Lambertiano puro
-    float diff = clamp(dot(vNormal , L), 0.0, 1.0);
-
-    // Blinn phong
-    vec3 H = normalize(V + L);
-
-    float NdotH = max(dot(vNormal , H), 0.0) * (1.0 - smoothstep(0.22, 0.23, hNoise));
-
-    float spec = (diff > 0.0) ? pow(NdotH, 64.0) : 0.0;
-
-    vec3 litColor = albedo * (0.2 + 0.8 * diff) + 0.4*spec;
-
     // Névoa atmosférica devido à distância 
+    // A cor da névoa depende da posição do sol.
+    vec3 daylightColor = vec3(0.510, 0.784, 0.898);
+    vec3 sunsetColor   = vec3(0.992, 0.369, 0.325);
+    vec3 nightSky      = vec3(0.016, 0.102, 0.251);
 
+    float ratio = (uPlanetRadius / (length(uCameraPos - uPlanetCenter)));
+    float sunsetAngle = -sqrt(max((1.0 - ratio * ratio), 0.0));
+    float sunHeight = dot(localUp, sunDir) - sunsetAngle;
+    float dayFactor = smoothstep(-0.18, 0.05, sunHeight);
+
+    vec3 hazeTint = mix(nightSky, daylightColor, dayFactor);
+    float sunsetFactor = smoothstep(-0.16, 0.0, sunHeight) * (1.0 - smoothstep(0.0, 0.14, sunHeight));
+    float viewOverHorizon = dot(localUp, viewDir) - sunsetAngle;
+    
     float dist = length(vViewPos);
     float hazeStart = 0.2*uPlanetRadius;
     float hazeEnd = 0.8*uPlanetRadius;
@@ -196,9 +197,32 @@ void main()
     float t = clamp((dist - hazeStart)/max(hazeEnd - hazeStart, 0.0001), 0.0, 1.0);
     float hazeFactor = 1.0 - exp(-t*t*4.0);
 
-    vec3 finalColor = mix(litColor, skyColor, hazeFactor);
+    vec3 hazeColor = mix(nightSky, daylightColor, dayFactor);
+    hazeColor = mix(hazeColor, sunsetColor, sunsetFactor);
 
+    // Vetor em direção à câmera
+    vec3 V = normalize(-vViewPos);
+    // Vetor em direção à fonte de luz
+    vec3 L = normalize(gl_LightSource[0].position.xyz - vViewPos);
+
+
+    //Lambertiano puro
+    float NdotL = dot(vNormal, L);
+    float diff = clamp(NdotL, 0.0, 1.0);
+
+    // Blinn phong
+    vec3 H = normalize(V + L);
+
+    // Apenas reflete se vNormal e H estiverem alinhados, e se for oceano
+    float NdotH = max(dot(vNormal , H), 0.0) * (1.0 - smoothstep(0.22, 0.23, hNoise));
+
+    float spec = pow(NdotH, 32.0) * smoothstep(0.0, 0.15, NdotL);
+
+    vec3 litColor = albedo * (0.2 + 0.8 * diff) + 0.4*spec;
+
+
+    vec3 finalColor = mix(litColor, hazeTint, hazeFactor);
     
-    gl_FragColor = vec4(litColor, 1.0);
+    gl_FragColor = vec4(finalColor, 1.0);
 
 }
