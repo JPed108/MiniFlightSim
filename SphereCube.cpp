@@ -357,6 +357,31 @@ void SphereCube::draw(double time) const
 
 void SphereCube::setShaders(Shader *shader)
 {
+    if (imgData.normalMap.size() > 0)
+    {
+        // Carregar mapa normal e passar para o shader
+        unsigned int textureID;
+        glGenTextures(1, &textureID);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, textureID);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 2);
+    
+        glTexImage2D(GL_TEXTURE_2D, 
+                     0, 
+                     GL_RGB16, 
+                     imgData.normalMapWidth, 
+                     imgData.normalMapHeight, 
+                     0, 
+                     GL_RGB, 
+                     GL_UNSIGNED_SHORT, 
+                     imgData.normalMap.data());
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        
+        shader->setTexture("uNormalMap",0);
+    }
     this->shader = shader;
 }
 

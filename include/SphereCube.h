@@ -24,7 +24,6 @@ class SphereCube
 
         GLuint* indices = nullptr;
         GLfloat *color = nullptr;
-        HeightMapData imgData;
         double* vertices = nullptr;
         double* colors = nullptr;
         double* normals = nullptr;
@@ -42,8 +41,8 @@ class SphereCube
         void loadNormalMap(const char *path, HeightMapData &data);
         bool generateNormalMap(const char *path);
         void smoothHeightMap(uint16_t *data, int width, int height, float sigma = 2.5f);     
-
-    public:
+        
+        public:
         SphereCube() = default;
         SphereCube(int n, GLfloat *color, double x, double y, double z, double radius, double orbitalPeriod);
         SphereCube(int n, GLfloat *color, double x, double y, double z, double radius, double orbitalPeriod, const char *mapPath);
@@ -54,6 +53,7 @@ class SphereCube
         int getVerticesCount() { return verticesCount; }
         int getIndicesCount() { return indicesCount; }
         PlanetData planetData;
+        HeightMapData imgData;
         double localHeight(const glm::vec3& direction) const;
         void draw(double time) const;
 

@@ -12,6 +12,8 @@ uniform vec3 uSunPos;
 uniform vec3 uCameraPos;
 uniform vec3 uPlanetCenter;
 
+uniform sampler2D uNormalMap;
+
 
 
 // Função de ruído obtida de: https://gist.github.com/clauswilke/c39feab04463b779200dfa68d6890b5a
@@ -21,89 +23,118 @@ uniform vec3 uPlanetCenter;
 //
 
 #define NUM_OCTAVES 2
+const float PI = 3.14159265358979;
 
 vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
 vec4 taylorInvSqrt(vec4 r){return 1.79284291400159 - 0.85373472095314 * r;}
 
 float snoise(vec3 v){ 
-  const vec2  C = vec2(1.0/6.0, 1.0/3.0) ;
-  const vec4  D = vec4(0.0, 0.5, 1.0, 2.0);
+    const vec2  C = vec2(1.0/6.0, 1.0/3.0) ;
+    const vec4  D = vec4(0.0, 0.5, 1.0, 2.0);
 
-// First corner
-  vec3 i  = floor(v + dot(v, C.yyy) );
-  vec3 x0 =   v - i + dot(i, C.xxx) ;
+  // First corner
+    vec3 i  = floor(v + dot(v, C.yyy) );
+    vec3 x0 =   v - i + dot(i, C.xxx) ;
 
-// Other corners
-  vec3 g = step(x0.yzx, x0.xyz);
-  vec3 l = 1.0 - g;
-  vec3 i1 = min( g.xyz, l.zxy );
-  vec3 i2 = max( g.xyz, l.zxy );
+  // Other corners
+    vec3 g = step(x0.yzx, x0.xyz);
+    vec3 l = 1.0 - g;
+    vec3 i1 = min( g.xyz, l.zxy );
+    vec3 i2 = max( g.xyz, l.zxy );
 
-  //  x0 = x0 - 0. + 0.0 * C 
-  vec3 x1 = x0 - i1 + 1.0 * C.xxx;
-  vec3 x2 = x0 - i2 + 2.0 * C.xxx;
-  vec3 x3 = x0 - 1. + 3.0 * C.xxx;
+    //  x0 = x0 - 0. + 0.0 * C 
+    vec3 x1 = x0 - i1 + 1.0 * C.xxx;
+    vec3 x2 = x0 - i2 + 2.0 * C.xxx;
+    vec3 x3 = x0 - 1. + 3.0 * C.xxx;
 
-// Permutations
-  i = mod(i, 289.0 ); 
-  vec4 p = permute( permute( permute( 
-             i.z + vec4(0.0, i1.z, i2.z, 1.0 ))
-           + i.y + vec4(0.0, i1.y, i2.y, 1.0 )) 
-           + i.x + vec4(0.0, i1.x, i2.x, 1.0 ));
+  // Permutations
+    i = mod(i, 289.0 ); 
+    vec4 p = permute( permute( permute( 
+              i.z + vec4(0.0, i1.z, i2.z, 1.0 ))
+            + i.y + vec4(0.0, i1.y, i2.y, 1.0 )) 
+            + i.x + vec4(0.0, i1.x, i2.x, 1.0 ));
 
-// Gradients
-// ( N*N points uniformly over a square, mapped onto an octahedron.)
-  float n_ = 1.0/7.0; // N=7
-  vec3  ns = n_ * D.wyz - D.xzx;
+  // Gradients
+  // ( N*N points uniformly over a square, mapped onto an octahedron.)
+    float n_ = 1.0/7.0; // N=7
+    vec3  ns = n_ * D.wyz - D.xzx;
 
-  vec4 j = p - 49.0 * floor(p * ns.z *ns.z);  //  mod(p,N*N)
+    vec4 j = p - 49.0 * floor(p * ns.z *ns.z);  //  mod(p,N*N)
 
-  vec4 x_ = floor(j * ns.z);
-  vec4 y_ = floor(j - 7.0 * x_ );    // mod(j,N)
+    vec4 x_ = floor(j * ns.z);
+    vec4 y_ = floor(j - 7.0 * x_ );    // mod(j,N)
 
-  vec4 x = x_ *ns.x + ns.yyyy;
-  vec4 y = y_ *ns.x + ns.yyyy;
-  vec4 h = 1.0 - abs(x) - abs(y);
+    vec4 x = x_ *ns.x + ns.yyyy;
+    vec4 y = y_ *ns.x + ns.yyyy;
+    vec4 h = 1.0 - abs(x) - abs(y);
 
-  vec4 b0 = vec4( x.xy, y.xy );
-  vec4 b1 = vec4( x.zw, y.zw );
+    vec4 b0 = vec4( x.xy, y.xy );
+    vec4 b1 = vec4( x.zw, y.zw );
 
-  vec4 s0 = floor(b0)*2.0 + 1.0;
-  vec4 s1 = floor(b1)*2.0 + 1.0;
-  vec4 sh = -step(h, vec4(0.0));
+    vec4 s0 = floor(b0)*2.0 + 1.0;
+    vec4 s1 = floor(b1)*2.0 + 1.0;
+    vec4 sh = -step(h, vec4(0.0));
 
-  vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy ;
-  vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww ;
+    vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy ;
+    vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww ;
 
-  vec3 p0 = vec3(a0.xy,h.x);
-  vec3 p1 = vec3(a0.zw,h.y);
-  vec3 p2 = vec3(a1.xy,h.z);
-  vec3 p3 = vec3(a1.zw,h.w);
+    vec3 p0 = vec3(a0.xy,h.x);
+    vec3 p1 = vec3(a0.zw,h.y);
+    vec3 p2 = vec3(a1.xy,h.z);
+    vec3 p3 = vec3(a1.zw,h.w);
 
-//Normalise gradients
-  vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2, p2), dot(p3,p3)));
-  p0 *= norm.x;
-  p1 *= norm.y;
-  p2 *= norm.z;
-  p3 *= norm.w;
+  //Normalise gradients
+    vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2, p2), dot(p3,p3)));
+    p0 *= norm.x;
+    p1 *= norm.y;
+    p2 *= norm.z;
+    p3 *= norm.w;
 
-// Mix final noise value
-  vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
-  m = m * m;
-  return 42.0 * dot( m*m, vec4( dot(p0,x0), dot(p1,x1), 
-                                dot(p2,x2), dot(p3,x3) ) );
+  // Mix final noise value
+    vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+    m = m * m;
+    return 42.0 * dot( m*m, vec4( dot(p0,x0), dot(p1,x1), 
+                                  dot(p2,x2), dot(p3,x3) ) );
 }
 
 float fbm(vec3 x) {
-	float v = 0.0;
-	float a = 0.5;
-	vec3 shift = vec3(100);
-	for (int i = 0; i < NUM_OCTAVES; ++i) {
-		v += a * snoise(x);
-		x = x * 2.0 + shift;
-		a *= 0.5;
-	}
-	return v;
+  float v = 0.0;
+  float a = 0.5;
+  vec3 shift = vec3(100);
+  for (int i = 0; i < NUM_OCTAVES; ++i) {
+    v += a * snoise(x);
+    x = x * 2.0 + shift;
+    a *= 0.5;
+  }
+  return v;
+}
+
+vec2 sphericalToEquirectangular(vec3 d)
+{
+    float u = 0.5 - atan(d.z, d.x) / (2.0 * PI);
+    float v = 0.5 - asin(clamp(d.y, -1.0, 1.0)) / PI;
+    return vec2(u, v);
+}
+
+vec3 getNormal(vec3 dir)
+{
+  vec2 uv = sphericalToEquirectangular(dir);
+  vec3 mapN = texture2D(uNormalMap, uv).xyz * 2.0 - 1.0;
+
+  vec3 T = vec3(dir.z, 0.0, -dir.x);
+  if (dot(T,T) < 0.00001)
+  {
+    T = vec3(1.0, 0.0, 0.0);
+  }
+  else
+  {
+    T = normalize(T);
+  }
+
+  vec3 B = cross(dir, T);
+  vec3 objNormal =  normalize(T*mapN.x + B*mapN.y + dir*mapN.z);
+  return objNormal;  
+
 }
 
 void main()
@@ -113,12 +144,18 @@ void main()
     vec3 dir = normalize(vObjPos);
 
     vec3 localUp = normalize(uCameraPos - uPlanetCenter);
-    vec3 sunDir = normalize(uSunPos - uCameraPos);
+    vec3 sunDir = normalize(gl_ModelViewMatrix * vec4(uSunPos - uCameraPos, 0)).xyz;
     vec3 viewDir = normalize(vViewPos - uCameraPos);
+
+    vec3 objNormal = getNormal(dir);
+    float landMask = smoothstep(0.22, 0.23, h);
+
+    vec3 objSurfaceNormal = normalize(mix(dir, objNormal, landMask));
+    vec3 viewNormal       = normalize(gl_NormalMatrix * objSurfaceNormal);
 
     float noise = fbm(dir * 8.0);
     // Adicionamos ruído na altura para quebrar a transição entre cores
-    float hNoise = h + noise * 0.005;
+    float hNoise = h + noise * 0.0001;
     // E adicionamos ruído na latitude para quebrar a transição para o gelo
     float lat = degrees(asin(clamp(abs(dir.y), 0.0, 1.0))) + noise * 5.0;
 
@@ -127,7 +164,7 @@ void main()
     vec3 sand         = vec3(0.76, 0.70, 0.50);
     vec3 grass        = vec3(0.18, 0.45, 0.16);
     vec3 grass2       = vec3(0.043, 0.302, 0.016);
-    vec3 rock         = vec3(0.42, 0.39, 0.36);
+    vec3 dirt         = vec3(0.608, 0.463, 0.325);
     vec3 snow         = vec3(0.95, 0.96, 0.98);
     vec3 seaIce       = vec3(0.352, 0.731, 0.950);
     // Misturamos os dois tipos de grama com base no ruído para quebrar a cor uniforme
@@ -150,15 +187,13 @@ void main()
     float snowFactor = smoothstep(55.0, 65.0, lat) * smoothstep(0.22, 0.23, h);
     albedo = mix(albedo, snow, snowFactor);
 
-    // Vetor normal à superfície no espaço do objeto
-    vec3 N = normalize(vObjNormal);
     // Vetor dir é a normal em relação à superfície do planeta. O ângulo é dado por:
-    float inc = dot(dir, N);
-    // Se o ângulo for muito elevado, pintamos o terreno com cor de rocha
-    float rockCenter = 0.60 + noise * 0.5;  
-    float rockFactor = smoothstep(rockCenter - 0.05, rockCenter + 0.05, inc) * (1.0 - smoothstep(65.0, 70.0, lat));
+    float inc = dot(dir, objSurfaceNormal);
+    // Se o ângulo for muito elevado, pintamos o terreno com cor de terra
+    float dirtCenter = 0.57 + noise * 0.1;  
+    float dirtFactor = (1.0 - smoothstep(dirtCenter - 0.1, dirtCenter + 0.1, inc)) * (1.0 - smoothstep(65.0, 70.0, lat));
 
-    albedo = mix(rock, albedo, rockFactor);
+    albedo = mix(albedo, dirt, dirtFactor);
 
     // Ondas na praia
     // Criamos uma função seno variando no tempo, regiões mais distantes dos continentes possuem alturas menores, ondas chegam primeiro
@@ -182,14 +217,14 @@ void main()
 
 
     //Lambertiano puro
-    float NdotL = dot(vNormal, L);
+    float NdotL = dot(viewNormal, L);
     float diff = clamp(NdotL, 0.0, 1.0);
 
     // Blinn phong
     vec3 H = normalize(V + L);
 
-    // Apenas reflete se vNormal e H estiverem alinhados, e se for oceano
-    float NdotH = max(dot(vNormal , H), 0.0) * (1.0 - smoothstep(0.22, 0.23, hNoise));
+    // Apenas reflete se vNormal e H estiverem alinhados e se for oceano
+    float NdotH = max(dot(viewNormal , H), 0.0) * (1.0 - smoothstep(0.22, 0.23, hNoise));
 
     float spec = pow(NdotH, 64.0) * smoothstep(0.0, 0.15, NdotL);
 

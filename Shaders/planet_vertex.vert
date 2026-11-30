@@ -21,7 +21,6 @@ void main()
     float heightAboveSea = max(vHeight - 0.22, 0.0) * landFactor;
     vec3 vertexPos = normalize(vObjPos) * (1.0 + heightAboveSea * uHeightMapScale);
 
-
     vec3 normal = normalize(gl_NormalMatrix * gl_Normal);
     vec3 sphereNormal = normalize(gl_NormalMatrix * vObjPos);
     vNormal = mix(sphereNormal, normal, smoothstep(0.22, 0.23, vHeight));

@@ -106,3 +106,9 @@ void Shader::setFloat(const std::string& name, const float value) const
 {
     glUniform1f(glGetUniformLocation(ID, name.c_str()), value);
 }
+
+void Shader::setTexture(const std::string& name, const float location) const
+{
+    use();
+    glUniform1i(glGetUniformLocation(ID, name.c_str()), location);
+}
