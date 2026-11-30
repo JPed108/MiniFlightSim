@@ -61,10 +61,10 @@ Após a compilação, será gerado o executável `programa.exe`.
 
 ## Execução
 
-O programa recebe quatro argumentos pela linha de comando:
+O programa recebe cinco argumentos pela linha de comando:
 
 ```text
-<raio_planeta> <x_estrela> <y_estrela> <z_estrela>
+<raio_planeta> <x_estrela> <y_estrela> <z_estrela> <caminho_heightmap>
 ```
 
 Onde:
@@ -73,17 +73,20 @@ Onde:
 - `x_estrela`: coordenada X da estrela.
 - `y_estrela`: coordenada Y da estrela.
 - `z_estrela`: coordenada Z da estrela.
+- `caminho_heightmap`: caminho para a imagem de elevação usada no planeta.
+
+O argumento do mapa de elevação é opcional. Ao executá-lo sem o caminho, o programa gera um mapa aleatório em `./heightmap/random_map.png`.
 
 ### Linux
 
 ```bash
-./projetoCG 40.0 20.0 0.0 -80.0
+./projetoCG 40.0 -80.0 0.0 20.0 ./heightmap/World_Elevation_Map_4096_2048.png
 ```
 
 ### Windows (MSYS2 UCRT64)
 
 ```bash
-./programa.exe 40.0 20.0 0.0 -80.0
+./programa.exe 40.0 -80.0 0.0 20.0 ./heightmap/World_Elevation_Map_4096_2048.png
 ```
 
 Os valores podem ser modificados para experimentar diferentes tamanhos de planeta e posições da estrela.

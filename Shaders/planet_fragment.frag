@@ -153,52 +153,27 @@ void main()
     // Vetor normal à superfície no espaço do objeto
     vec3 N = normalize(vObjNormal);
     // Vetor dir é a normal em relação à superfície do planeta. O ângulo é dado por:
-    float inc = degrees(acos(clamp(dot(dir, N), -1.0, 1.0)));
+    float inc = dot(dir, N);
     // Se o ângulo for muito elevado, pintamos o terreno com cor de rocha
-    float rockCenter = 45.0 + noise * 5.0;  
-    float rockFactor = smoothstep(rockCenter - 10.0, rockCenter + 10.0, inc) * (1.0 - smoothstep(65.0, 70.0, lat));
+    float rockCenter = 0.60 + noise * 0.5;  
+    float rockFactor = smoothstep(rockCenter - 0.05, rockCenter + 0.05, inc) * (1.0 - smoothstep(65.0, 70.0, lat));
 
-    albedo = mix(albedo, rock, rockFactor);
+    albedo = mix(rock, albedo, rockFactor);
 
     // Ondas na praia
     // Criamos uma função seno variando no tempo, regiões mais distantes dos continentes possuem alturas menores, ondas chegam primeiro
     // Máscara de regiões próximas às costas
-    // Frequência das ondas aumentam mais próximas da costa
+    // Frequência das ondas aumenta quanto mais próximo da costa
     // Fase das ondas depende da produndidade
     float noise2 = snoise(dir * 60.0 + vec3(uTime * 0.15));
     
-    float coast = (1.0 - smoothstep(0.21, 0.23, h + noise * 0.004)) * smoothstep(0.18, 0.19, h + noise * 0.004);
+    float coast = (1.0 - smoothstep(0.21, 0.23, hNoise + noise * 0.004)) * smoothstep(0.18, 0.19, h + noise * 0.004);
     float phase = h * 180.0 - uTime * 3.0 + noise * 5.0 + lat * 0.2;
 
     float wave = pow(max(sin(phase) - (0.3 + noise2 * 0.3), 0.0), 4.0);
 
     vec3 wave_color = mix(shallowWater, vec3(1.0), wave);
     albedo = mix(albedo, wave_color, coast);
-
-    // Névoa atmosférica devido à distância 
-    // A cor da névoa depende da posição do sol.
-    vec3 daylightColor = vec3(0.510, 0.784, 0.898);
-    vec3 sunsetColor   = vec3(0.992, 0.369, 0.325);
-    vec3 nightSky      = vec3(0.016, 0.102, 0.251);
-
-    float ratio = (uPlanetRadius / (length(uCameraPos - uPlanetCenter)));
-    float sunsetAngle = -sqrt(max((1.0 - ratio * ratio), 0.0));
-    float sunHeight = dot(localUp, sunDir) - sunsetAngle;
-    float dayFactor = smoothstep(-0.18, 0.05, sunHeight);
-
-    vec3 hazeTint = mix(nightSky, daylightColor, dayFactor);
-    float sunsetFactor = smoothstep(-0.16, 0.0, sunHeight) * (1.0 - smoothstep(0.0, 0.14, sunHeight));
-    float viewOverHorizon = dot(localUp, viewDir) - sunsetAngle;
-    
-    float dist = length(vViewPos);
-    float hazeStart = 0.2*uPlanetRadius;
-    float hazeEnd = 0.8*uPlanetRadius;
-
-    float t = clamp((dist - hazeStart)/max(hazeEnd - hazeStart, 0.0001), 0.0, 1.0);
-    float hazeFactor = 1.0 - exp(-t*t*4.0);
-
-    vec3 hazeColor = mix(nightSky, daylightColor, dayFactor);
-    hazeColor = mix(hazeColor, sunsetColor, sunsetFactor);
 
     // Vetor em direção à câmera
     vec3 V = normalize(-vViewPos);
@@ -216,13 +191,10 @@ void main()
     // Apenas reflete se vNormal e H estiverem alinhados, e se for oceano
     float NdotH = max(dot(vNormal , H), 0.0) * (1.0 - smoothstep(0.22, 0.23, hNoise));
 
-    float spec = pow(NdotH, 32.0) * smoothstep(0.0, 0.15, NdotL);
+    float spec = pow(NdotH, 64.0) * smoothstep(0.0, 0.15, NdotL);
 
     vec3 litColor = albedo * (0.2 + 0.8 * diff) + 0.4*spec;
-
-
-    vec3 finalColor = mix(litColor, hazeTint, hazeFactor);
     
-    gl_FragColor = vec4(finalColor, 1.0);
+    gl_FragColor = vec4(litColor, 1.0);
 
 }
