@@ -240,17 +240,21 @@ void main()
     // Misturamos os dois tipos de grama com base no ruído para quebrar a cor uniforme
     vec3 grassColor = mix(grass, grass2, smoothstep(0.3, 0.7, (noise + 1.0) * 0.5));
 
-    vec3 albedo = mix(deepWater, shallowWater, smoothstep(0.1, 0.2, hNoise));
+    // Misturamos água profunda e rasa baseado na profundidade
+    vec3 waterColor = mix(deepWater, shallowWater, smoothstep(0.1, 0.2, hNoise));
+    // E criamos gelo no oceano polar no oceano
+    float seaIceFactor = smoothstep(0.9, 0.93, abs(lat)) * (1.0 - oceanMask);
+    waterColor = mix(waterColor, seaIce, seaIceFactor);
+
+    
+    vec3 albedo = waterColor;
     albedo = mix(albedo, sand,  smoothstep(0.22, 0.23, hNoise));
     albedo = mix(albedo, grassColor, smoothstep(0.235, 0.24, hNoise));
     albedo = mix(albedo, snow,  smoothstep(0.55, 0.7, hNoise));
 
     // Gelo devido a latitude
     // Está na latitude > 70,  < 76 e na água?
-    float seaIceFactor = smoothstep(0.9, 0.93, abs(lat)) * (1.0 - oceanMask);
 
-    // Se seaIceFactor = 0, não temos gelo, = 1 gelo, entre 0 e 1 transição
-    albedo = mix(albedo, seaIce, seaIceFactor);
 
     // Gelo devido à latitude.
     // 55 < lat < 60 & é solo
@@ -277,7 +281,8 @@ void main()
 
     float wave = pow(max(sin(phase) - (0.3 + noise2 * 0.3), 0.0), 4.0);
 
-    vec3 wave_color = mix(shallowWater, vec3(1.0), wave);
+    // Aplicamos a cor da água na onda
+    vec3 wave_color = mix(waterColor, vec3(1.0), wave);
     albedo = mix(albedo, wave_color, coast);
 
     // Vetor em direção à câmera
