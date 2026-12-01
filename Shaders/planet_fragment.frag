@@ -247,21 +247,21 @@ void main()
 
     // Gelo devido a latitude
     // Está na latitude > 70,  < 76 e na água?
-    float seaIceFactor = smoothstep(0.9, 0.93, lat) * (1.0 - oceanMask);
+    float seaIceFactor = smoothstep(0.9, 0.93, abs(lat)) * (1.0 - oceanMask);
 
     // Se seaIceFactor = 0, não temos gelo, = 1 gelo, entre 0 e 1 transição
     albedo = mix(albedo, seaIce, seaIceFactor);
 
     // Gelo devido à latitude.
     // 55 < lat < 60 & é solo
-    float snowFactor = smoothstep(0.55, 0.91, lat) * oceanMask;
+    float snowFactor = smoothstep(0.55, 0.91, abs(lat)) * oceanMask;
     albedo = mix(albedo, snow, snowFactor);
 
     // Vetor dir é a normal em relação à superfície do planeta. O ângulo é dado por:
     float inc = dot(dir, objSurfaceNormal);
     // Se o ângulo for muito elevado, pintamos o terreno com cor de terra
     float dirtCenter = 0.57 + noise * 0.1;  
-    float dirtFactor = (1.0 - smoothstep(dirtCenter - 0.1, dirtCenter + 0.1, inc)) * (1.0 - smoothstep(65.0, 70.0, lat));
+    float dirtFactor = (1.0 - smoothstep(dirtCenter - 0.1, dirtCenter + 0.1, inc)) * (1.0 - smoothstep(0.906, 0.940, abs(lat)));
 
     albedo = mix(albedo, dirt, dirtFactor);
 

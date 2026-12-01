@@ -6,7 +6,7 @@
 #include <iostream>
 #include <string>
 #include <utility>
-#include <glm/gtc/type_ptr.hpp>
+#include "glm/gtc/type_ptr.hpp"
 #include <vector>
 
 #include "include/SphereCube.h"

@@ -80,13 +80,13 @@ O argumento do mapa de elevação é opcional. Ao executá-lo sem o caminho, o p
 ### Linux
 
 ```bash
-./projetoCG 40.0 -80.0 0.0 20.0 ./heightmap/World_Elevation_Map_4096_2048.png
+./projetoCG  40.0 0.0 0.0 200.0 ./heightmap/World_Elevation_Map_4096_2048.png
 ```
 
 ### Windows (MSYS2 UCRT64)
 
 ```bash
-./programa.exe 40.0 -80.0 0.0 20.0 ./heightmap/World_Elevation_Map_4096_2048.png
+./programa.exe 40.0 0.0 0.0 200.0 ./heightmap/World_Elevation_Map_4096_2048.png
 ```
 
 Os valores podem ser modificados para experimentar diferentes tamanhos de planeta e posições da estrela.
