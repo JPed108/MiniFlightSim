@@ -355,6 +355,11 @@ void SphereCube::draw(double time) const
     glUseProgram(0);
 }
 
+void SphereCube::changeOrbitalPeriod(float dt)
+{
+    planetData.orbitalPeriod += dt;
+}
+
 void SphereCube::setShaders(Shader *shader)
 {
     if (imgData.normalMap.size() > 0)

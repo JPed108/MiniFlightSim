@@ -8,6 +8,7 @@ uniform vec3 uPlanetCenter;
 uniform vec3 uSunPos;
 uniform float uPlanetRadius;
 uniform float uTime;
+uniform float uOrbitalPeriod;
 
 // Função de ruído obtida de: https://gist.github.com/clauswilke/c39feab04463b779200dfa68d6890b5a
 
@@ -115,9 +116,9 @@ mat3 rotate_y(float theta)
 {
     float c = cos(theta);
     float s = sin(theta);
-    return mat3(c, 0, -s, 
-                0, 1, 0,
-                s, 0, c);
+    return mat3(c, 0.0, -s, 
+                0.0, 1.0, 0.0,
+                s, 0.0, c);
 }
 
 void main()
@@ -126,10 +127,12 @@ void main()
     vec3 sunDir = normalize(uSunPos - uCameraPos);
     vec3 viewDir = normalize(vViewPos - uCameraPos);
 
-    vec3 daylightColor = vec3(0.510, 0.784, 0.898);
+    vec3 horizonColor  = vec3(0.510, 0.784, 0.898);
+    vec3 zenithColor   = vec3(0.208, 0.647, 0.961);
     vec3 sunsetColor   = vec3(0.992, 0.369, 0.325);
     vec3 sunColor      = vec3(1.0, 1.0, 1.0);
     vec3 nightSky      = vec3(0.016, 0.102, 0.251);
+
     
     float ratio = (uPlanetRadius / (length(uCameraPos - uPlanetCenter)));
 
@@ -138,6 +141,11 @@ void main()
     float sunHeight = dot(localUp, sunDir) - sunsetAngle;
 
     float dayFactor = smoothstep(-0.18, 0.05, sunHeight);
+
+    float colorFactor = clamp(dot(localUp, viewDir), 0.0, 1.0);
+
+    vec3 daylightColor = mix(horizonColor, zenithColor, smoothstep(-0.15, 0.20, colorFactor));
+
     vec3 skyColor = mix(nightSky, daylightColor, dayFactor);
     float sunsetFactor = smoothstep(-0.16, 0.0, sunHeight) * (1.0 - smoothstep(0.0, 0.14, sunHeight));
 
@@ -166,7 +174,7 @@ void main()
 
     vec3 color = mix(skyColor, haloColor, clamp(halo, 0.0, 1.0));
     
-    float orbitPeriod = 2.0*3.14159265358979 / 70.0;
+    float orbitPeriod = 2.0*3.14159265358979 / uOrbitalPeriod;
     float theta = orbitPeriod * uTime;
 
     vec3 dir = normalize(rotate_y(-theta) * vObjPos);

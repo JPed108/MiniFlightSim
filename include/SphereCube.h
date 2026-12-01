@@ -1,7 +1,7 @@
 
 #pragma once
-#include <glad/glad.h>
-#include <glm/glm.hpp>
+#include "glad/glad.h"
+#include "glm/glm.hpp"
 #include <cmath>
 #include <cstdint>
 #include <string>
@@ -56,6 +56,8 @@ class SphereCube
         HeightMapData imgData;
         double localHeight(const glm::vec3& direction) const;
         void draw(double time) const;
+
+        void changeOrbitalPeriod(float dt);
 
         void setShaders(Shader *shader);
         Shader *getShader() {return shader;};

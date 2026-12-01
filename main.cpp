@@ -24,6 +24,7 @@ struct AppState
 {
     bool isWireframe = false;
     Camera* camera = nullptr;
+    SphereCube* planets = nullptr;
 };
 
 GLuint compileShader(GLenum type, const char* source)
@@ -329,6 +330,7 @@ int main(int argc, char const *argv[])
 
         AppState AppState;
         AppState.camera = &camera;
+        AppState.planets = spheres;
 
         glfwSetWindowUserPointer(janela, &AppState);
         

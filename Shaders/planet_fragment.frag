@@ -137,6 +137,61 @@ vec3 getNormal(vec3 dir)
 
 }
 
+// Cook-Torrance BRDF para calcular a reflexão especular na água
+// Distribuição normal pela função GGX
+// baseado em https://graphicscompendium.com/theory/07-cook-torrance e https://graphicscompendium.com/theory/08-cook-torrance-ggx
+
+float D_GGX(vec3 n, vec3 h, float alpha)
+{
+  float NdotH = max(dot(n, h), 0.0);
+  float chi = step(0.0, NdotH);
+  float alpha_sq = alpha*alpha;
+  float den = (NdotH * NdotH * (alpha_sq - 1.0) + 1.0);
+  float DDX = chi*(alpha_sq / (PI * den * den));
+  return DDX;
+}
+
+float G1(vec3 x, vec3 h, vec3 n, float alpha)
+{
+  float XdotH = dot(x, h);
+  float XdotN = clamp(dot(x, n), 0.0001, 1.0);
+  float chi = step(0.0, XdotH / XdotN);
+  float XdotN_sq = XdotN * XdotN;
+  float tan_sq = ((1.0 - XdotN_sq)/XdotN_sq);
+  float den = 1.0 + sqrt(1.0 + alpha*alpha * tan_sq);
+  return (chi * 2.0) / den;  
+}
+
+float G_GGX(vec3 v, vec3 l, vec3 h, vec3 n, float alpha)
+{
+  return  G1(v, h, n, alpha) * G1(l, h, n, alpha);
+}
+
+float F_Schlick(vec3 v, vec3 h, float F0)
+{
+  float VdotH = clamp(dot(v, h), 0.0, 1.0);
+  float F = F0 + (1.0 - F0) * pow((1.0 - VdotH), 5.0);
+  return F;
+}
+
+float cookTorrance(vec3 n, vec3 v, vec3 l, float alpha, float F0)
+{
+  // Se n dot L ou n dot v for menor que 0, saímos cedo da função retornando 0.
+  float NdotL = dot(n, l);
+  float NdotV = dot(n, v);
+  if (NdotL <= 0.0 || NdotV <= 0.0)
+    return 0.0;
+
+  vec3 h = normalize(l + v);
+  float D = D_GGX(n, h, alpha);
+  float G = G_GGX(v, l, h, n, alpha);
+  float F = F_Schlick(v, h, F0);
+  float denom = 4.0 * max(dot(n, l), 0.0) * max(dot(n, v), 0.0) + 0.0001;
+  return D * G * F / denom;
+}
+
+
+
 void main()
 {
     float h = clamp(vHeight, 0.0, 1.0);
@@ -144,7 +199,7 @@ void main()
     vec3 dir = normalize(vObjPos);
 
     vec3 localUp = normalize(uCameraPos - uPlanetCenter);
-    vec3 sunDir = normalize(gl_ModelViewMatrix * vec4(uSunPos - uCameraPos, 0)).xyz;
+    vec3 sunDir = normalize(uSunPos - uCameraPos);
     vec3 viewDir = normalize(vViewPos - uCameraPos);
 
     vec3 objNormal = getNormal(dir);
@@ -157,7 +212,9 @@ void main()
     // Adicionamos ruído na altura para quebrar a transição entre cores
     float hNoise = h + noise * 0.0001;
     // E adicionamos ruído na latitude para quebrar a transição para o gelo
-    float lat = degrees(asin(clamp(abs(dir.y), 0.0, 1.0))) + noise * 5.0;
+    float lat = clamp(abs(dir.y), 0.0, 1.0) + noise * 0.05;
+    // Máscara para o oceano
+    float oceanMask = smoothstep(0.22, 0.23, hNoise);
 
     vec3 deepWater    = vec3(0.04, 0.14, 0.36);
     vec3 shallowWater = vec3(0.10, 0.35, 0.60);
@@ -167,6 +224,19 @@ void main()
     vec3 dirt         = vec3(0.608, 0.463, 0.325);
     vec3 snow         = vec3(0.95, 0.96, 0.98);
     vec3 seaIce       = vec3(0.352, 0.731, 0.950);
+
+
+    // Cor do céu para aplicar na reflexão especular
+    vec3 daylightColor = vec3(0.510, 0.784, 0.898);
+    vec3 sunsetColor   = vec3(0.992, 0.369, 0.325);
+
+    float ratio = (uPlanetRadius / (length(uCameraPos - uPlanetCenter)));
+    float sunsetAngle = -sqrt(max((1.0 - ratio * ratio), 0.0));
+    float sunHeight = dot(localUp, sunDir) - sunsetAngle;
+    float sunsetFactor = smoothstep(-0.16, 0.0, sunHeight) * (1.0 - smoothstep(0.0, 0.14, sunHeight));
+    vec3 specularColor = mix(daylightColor, sunsetColor, sunsetFactor);
+
+
     // Misturamos os dois tipos de grama com base no ruído para quebrar a cor uniforme
     vec3 grassColor = mix(grass, grass2, smoothstep(0.3, 0.7, (noise + 1.0) * 0.5));
 
@@ -177,14 +247,14 @@ void main()
 
     // Gelo devido a latitude
     // Está na latitude > 70,  < 76 e na água?
-    float seaIceFactor = smoothstep(65.0, 70.0, lat) * (1.0 - smoothstep(0.22, 0.23, hNoise));
+    float seaIceFactor = smoothstep(0.9, 0.93, lat) * (1.0 - oceanMask);
 
     // Se seaIceFactor = 0, não temos gelo, = 1 gelo, entre 0 e 1 transição
     albedo = mix(albedo, seaIce, seaIceFactor);
 
     // Gelo devido à latitude.
     // 55 < lat < 60 & é solo
-    float snowFactor = smoothstep(55.0, 65.0, lat) * smoothstep(0.22, 0.23, h);
+    float snowFactor = smoothstep(0.55, 0.91, lat) * oceanMask;
     albedo = mix(albedo, snow, snowFactor);
 
     // Vetor dir é a normal em relação à superfície do planeta. O ângulo é dado por:
@@ -200,10 +270,10 @@ void main()
     // Máscara de regiões próximas às costas
     // Frequência das ondas aumenta quanto mais próximo da costa
     // Fase das ondas depende da produndidade
-    float noise2 = snoise(dir * 60.0 + vec3(uTime * 0.15));
+    float noise2 = snoise(dir * 20.0*PI + vec3(uTime * 0.15));
     
     float coast = (1.0 - smoothstep(0.21, 0.23, hNoise + noise * 0.004)) * smoothstep(0.18, 0.19, h + noise * 0.004);
-    float phase = h * 180.0 - uTime * 3.0 + noise * 5.0 + lat * 0.2;
+    float phase = h * 180.0 - uTime * 3.0 + noise * 5.0 + lat * 0.02;
 
     float wave = pow(max(sin(phase) - (0.3 + noise2 * 0.3), 0.0), 4.0);
 
@@ -217,19 +287,19 @@ void main()
 
 
     //Lambertiano puro
+
     float NdotL = dot(viewNormal, L);
     float diff = clamp(NdotL, 0.0, 1.0);
 
-    // Blinn phong
+    // Cook-Torrance (n, v, l, alpha, F0)
     vec3 H = normalize(V + L);
-
-    // Apenas reflete se vNormal e H estiverem alinhados e se for oceano
-    float NdotH = max(dot(viewNormal , H), 0.0) * (1.0 - smoothstep(0.22, 0.23, hNoise));
-
-    float spec = pow(NdotH, 64.0) * smoothstep(0.0, 0.15, NdotL);
-
-    vec3 litColor = albedo * (0.2 + 0.8 * diff) + 0.4*spec;
     
+    float spec = cookTorrance(viewNormal, V, L, 0.08, 0.02) * (1.0 - oceanMask);
+
+    vec3 litColor = albedo * (0.2 + 0.8 * diff) + spec * specularColor * diff;
+
+    // tone mapping
+    litColor = 1.0 - exp(-litColor * 1.4);    
     gl_FragColor = vec4(litColor, 1.0);
 
 }

@@ -1,5 +1,5 @@
 #include "Renderer.h"
-#include <glm/gtc/matrix_transform.hpp>
+#include "glm/gtc/matrix_transform.hpp"
 
 void Renderer::updateStarLight(const glm::vec3& sunWorldPosition)
 {
@@ -77,6 +77,7 @@ void Renderer::renderScene(SphereCube *spheres, int n, Camera &camera, double ti
                 skyShader->setVec3("uPlanetCenter", glm::vec3(camera.getViewMatrix() * glm::vec4(planetCenter, 1.0)));
                 skyShader->setVec3("uSunPos", glm::vec3(camera.getViewMatrix() * glm::vec4(sunWorldPosition, 1.0)));
                 skyShader->setFloat("uPlanetRadius", spheres[1].planetData.r);
+                skyShader->setFloat("uOrbitalPeriod", spheres[2].planetData.orbitalPeriod + 5.0);
             }
 
             setEmissiveMaterial(i == 2);
