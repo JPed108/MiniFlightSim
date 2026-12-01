@@ -1,6 +1,7 @@
 #pragma once
 #include <glad/glad.h>
 #include <cmath>
+#include <glm/vec3.hpp>
 #include <glm/glm.hpp>
 #define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtx/quaternion.hpp>

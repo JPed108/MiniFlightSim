@@ -320,7 +320,7 @@ void main()
     // Na direção oposta continua azulada
     vec3 dayHazeColor = mix(daylightColor, sunsetColor, sunsetFactor * sunAlign);
 
-    // Aplicamos a cor especular à névoa, porém de noite a névoa deve ter a cor do céu noturno
+    // Misturamos a cor da névoa com base na altura do sol
     vec3 nightSky = vec3(0.016, 0.102, 0.251);
 
     vec3 hazeColor = mix(nightSky, dayHazeColor, smoothstep(-0.16, 0.14, sunHeight));
