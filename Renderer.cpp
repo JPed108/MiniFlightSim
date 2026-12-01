@@ -69,15 +69,15 @@ void Renderer::renderScene(SphereCube *spheres, int n, Camera &camera, double ti
 
             glTranslatef(pos.x, pos.y, pos.z);
             glScalef(r, r, r);
-            if (i == 0)
+            if (i == 0 || i == 1)
             {
-                Shader* skyShader = spheres[0].getShader();
-                skyShader->use();
-                skyShader->setVec3("uCameraPos", glm::vec3(0.0f)); // Câmera na origem no espaço da câmera
-                skyShader->setVec3("uPlanetCenter", glm::vec3(camera.getViewMatrix() * glm::vec4(planetCenter, 1.0)));
-                skyShader->setVec3("uSunPos", glm::vec3(camera.getViewMatrix() * glm::vec4(sunWorldPosition, 1.0)));
-                skyShader->setFloat("uPlanetRadius", spheres[1].planetData.r);
-                skyShader->setFloat("uOrbitalPeriod", spheres[2].planetData.orbitalPeriod + 5.0);
+                Shader* shader = spheres[i].getShader();
+                shader->use();
+                shader->setVec3("uCameraPos", glm::vec3(0.0f)); // Câmera na origem no espaço da câmera
+                shader->setVec3("uPlanetCenter", glm::vec3(camera.getViewMatrix() * glm::vec4(planetCenter, 1.0)));
+                shader->setVec3("uSunPos", glm::vec3(camera.getViewMatrix() * glm::vec4(sunWorldPosition, 1.0)));
+                shader->setFloat("uPlanetRadius", spheres[1].planetData.r);
+                shader->setFloat("uOrbitalPeriod", spheres[2].planetData.orbitalPeriod + 5.0);
             }
 
             setEmissiveMaterial(i == 2);
