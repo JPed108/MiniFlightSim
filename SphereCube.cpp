@@ -326,7 +326,7 @@ void SphereCube::draw(double time) const
     shader->setFloat("uTime", static_cast<float>(time));
     if(!planetData.isAtmosphere)
         {
-            shader->setFloat("uPlanetRadius", planetData.r);
+            shader->setFloat("uPlanetRadius", planetData.r * (1.0f + 0.22f * imgData.heightmapScale));
         }
 
 

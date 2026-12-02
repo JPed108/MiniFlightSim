@@ -96,7 +96,7 @@ void inicializarEsferas(SphereCube spheres[], double r_p, double x, double y, do
     //SphereCube planet(200, planetColor, 0.0, 0.0, 0.0, r_p, 0.0, "./heightmap/lua.png");
 
     GLfloat starColor[3] = {1.0f, 1.0f, 1.0f}; // Amarelo
-    SphereCube star(10, starColor, x, y, z, 1.0, 90.0);
+    SphereCube star(10, starColor, x, y, z, 1.0, 120.0);
     star.setShaders(&shaderStar);
 
     spheres[0] = sky;

@@ -199,7 +199,7 @@ void main()
     vec3 dir = normalize(vObjPos);
 
     vec3 localUp = normalize(uCameraPos - uPlanetCenter);
-    vec3 sunDir = normalize(uSunPos - uCameraPos);
+    vec3 sunDir = normalize(uSunPos - uPlanetCenter);
     vec3 viewDir = normalize(vViewPos - uCameraPos);
     vec3 surfaceUp = normalize(gl_NormalMatrix * dir);
 
@@ -281,8 +281,8 @@ void main()
     // Vetor em direção à câmera
     vec3 V = normalize(-vViewPos);
     // Vetor em direção à fonte de luz
-    vec3 l = normalize(gl_LightSource[0].position.xyz - vViewPos);
-
+    vec3 l = normalize(gl_LightSource[0].position.xyz);
+    
     float sunHeight = dot(surfaceUp, l);
     float sunsetFactor = smoothstep(-0.16, 0.0, sunHeight) * (1.0 - smoothstep(0.0, 0.14, sunHeight));
     vec3 specularColor = mix(daylightColor, sunsetColor, sunsetFactor);
@@ -298,7 +298,7 @@ void main()
     //Lambertiano puro para reflexão difusa
     float NdotL = dot(viewNormal, l);
     // Máscara de sombreamento
-    float horizonShadow = smoothstep(-0.03, 0.05, sunHeight);
+    float horizonShadow = smoothstep(-0.20, -0.10, sunHeight);
     float diff = clamp(NdotL, 0.0, 1.0) * horizonShadow;
 
     vec3 H = normalize(V + L);
@@ -325,7 +325,7 @@ void main()
     // Misturamos a cor da névoa com base na altura do sol
     vec3 nightSky = vec3(0.016, 0.102, 0.251);
 
-    vec3 hazeColor = mix(nightSky, dayHazeColor, smoothstep(-0.16, 0.14, sunHeight));
+    vec3 hazeColor = mix(nightSky, dayHazeColor, smoothstep(-0.16, 0.05, sunHeight));
 
     vec3 litColor = albedo * (0.2 + 0.8 * diff) + spec * specularColor;
     litColor = mix(litColor, hazeColor, hazeFactor);

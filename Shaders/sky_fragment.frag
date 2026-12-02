@@ -124,7 +124,7 @@ mat3 rotate_y(float theta)
 void main()
 {
     vec3 localUp = normalize(uCameraPos - uPlanetCenter);
-    vec3 sunDir = normalize(uSunPos - uCameraPos);
+    vec3 sunDir = normalize(uSunPos - uPlanetCenter);
     vec3 viewDir = normalize(vViewPos - uCameraPos);
 
     vec3 horizonColor  = vec3(0.510, 0.784, 0.898);
@@ -183,7 +183,7 @@ void main()
     vec3 local = fract(p) - 0.5;
 
 
-    float starMask = (fbm(vObjPos * 10.0) + 1.0) * 0.5;
+    float starMask = (fbm(dir * 10.0) + 1.0) * 0.5;
 
     vec3 rand = hash33(cell);
     float hasStar = step(rand.z, starMask);

@@ -3,12 +3,8 @@
 
 void Renderer::updateStarLight(const glm::vec3& sunWorldPosition)
 {
-    glPushMatrix();
-        glTranslatef(sunWorldPosition.x, sunWorldPosition.y, sunWorldPosition.z);
-
-        GLfloat lightPosition[] = {0.0f, 0.0f, 0.0f, 1.0f};
-        glLightfv(GL_LIGHT0, GL_POSITION, lightPosition);
-    glPopMatrix();
+    GLfloat lightPosition[] = {sunWorldPosition.x, sunWorldPosition.y, sunWorldPosition.z, 0.0f};
+    glLightfv(GL_LIGHT0, GL_POSITION, lightPosition);
 }
 
 void Renderer::setEmissiveMaterial(bool isStar)
@@ -54,6 +50,8 @@ void Renderer::renderScene(SphereCube *spheres, int n, Camera &camera, double ti
     
     for (int i = 0; i < n; i++)
     {
+        if (i == 2)
+            continue;
         glPushMatrix();
             // Como rotacionamos a estrela manualmente, pulamos a rotação dela
             if (i != 2 && std::abs(spheres[i].planetData.orbitalPeriod) > 1E-3)
@@ -75,11 +73,10 @@ void Renderer::renderScene(SphereCube *spheres, int n, Camera &camera, double ti
             shader->setVec3("uCameraPos", glm::vec3(0.0f)); // Câmera na origem no espaço da câmera
             shader->setVec3("uPlanetCenter", glm::vec3(camera.getViewMatrix() * glm::vec4(planetCenter, 1.0)));
             shader->setVec3("uSunPos", glm::vec3(camera.getViewMatrix() * glm::vec4(sunWorldPosition, 1.0)));
-            if(spheres[i].planetData.isAtmosphere)
-            {
-                shader->setFloat("uPlanetRadius", spheres[1].planetData.r);
-                shader->setFloat("uOrbitalPeriod", spheres[2].planetData.orbitalPeriod + 5.0);
-            }
+            
+            shader->setFloat("uPlanetRadius", spheres[1].planetData.r * (1.0f + 0.22f * spheres[1].imgData.heightmapScale));
+            shader->setFloat("uOrbitalPeriod", spheres[2].planetData.orbitalPeriod + 5.0);
+            
             
 
             setEmissiveMaterial(i == 2);
