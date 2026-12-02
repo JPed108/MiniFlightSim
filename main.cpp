@@ -327,6 +327,10 @@ int main(int argc, char const *argv[])
         Shader shaderStar("Shaders/general_vertex.vert", "Shaders/general_fragment.frag");
         inicializarEsferas(spheres, r_p, x, y, z, shaderPlanet, shaderSky, shaderStar, heightmap_path);
         Camera camera(&spheres[1], VELOCIDADE); // esferas[1] é o planeta
+        shaderPlanet.setFloat("uPlanetRadius", spheres[1].planetData.r);
+        shaderPlanet.setFloat("uOrbitalPeriod", spheres[2].planetData.orbitalPeriod + 5.0);
+        shaderSky.setFloat("uPlanetRadius", spheres[1].planetData.r);
+        shaderSky.setFloat("uOrbitalPeriod", spheres[2].planetData.orbitalPeriod + 5.0);
 
         AppState AppState;
         AppState.camera = &camera;

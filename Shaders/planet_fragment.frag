@@ -216,7 +216,7 @@ void main()
     // E adicionamos ruído na latitude para quebrar a transição para o gelo
     float lat = clamp(abs(dir.y), 0.0, 1.0) + noise * 0.05;
     // Máscara para o oceano
-    float oceanMask = smoothstep(0.22, 0.23, hNoise);
+    float continentMask = smoothstep(0.22, 0.23, hNoise);
 
     vec3 deepWater    = vec3(0.04, 0.14, 0.36);
     vec3 shallowWater = vec3(0.10, 0.35, 0.60);
@@ -234,7 +234,7 @@ void main()
     // Misturamos água profunda e rasa baseado na profundidade 
     vec3 waterColor = mix(deepWater, shallowWater, smoothstep(0.1, 0.2, hNoise));
     // E criamos gelo no oceano polar no oceano
-    float seaIceFactor = smoothstep(0.9, 0.93, abs(lat)) * (1.0 - oceanMask);
+    float seaIceFactor = smoothstep(0.9, 0.93, abs(lat)) * (1.0 - continentMask);
     waterColor = mix(waterColor, seaIce, seaIceFactor);
 
     // Misturamos o restante das cores
@@ -244,7 +244,7 @@ void main()
 
     // Gelo devido à latitude.
     // 55 < lat < 60 & é solo
-    float snowFactor = smoothstep(0.55, 0.91, abs(lat)) * oceanMask;
+    float snowFactor = smoothstep(0.55, 0.91, abs(lat)) * continentMask;
     albedo = mix(albedo, snow, snowFactor);
 
     // Vetor dir é a normal em relação à superfície do planeta. O ângulo é dado por:
@@ -288,21 +288,23 @@ void main()
     vec3 specularColor = mix(daylightColor, sunsetColor, sunsetFactor);
 
     // No nascer e no pôr do sol movemos a câmera ligeiramente para cima para melhorar o reflexo no oceano
-    vec3 lSpec = normalize(l + 0.09*surfaceUp);
-
+    float liftFactor = 1.0 - smoothstep(-0.05, 0.1, sunHeight);
+    vec3 lSpec = normalize(l + 0.08 * surfaceUp);
+    
     // misturamos l e lSpec com base no fator de pôr do sol. 
 
-    vec3 L = normalize(mix(l, lSpec, sunsetFactor));
+    vec3 L = normalize(mix(l, lSpec, liftFactor));
 
     //Lambertiano puro para reflexão difusa
-
-    float NdotL = dot(viewNormal, L);
-    float diff = clamp(NdotL, 0.0, 1.0);
+    float NdotL = dot(viewNormal, l);
+    // Máscara de sombreamento
+    float horizonShadow = smoothstep(-0.03, 0.05, sunHeight);
+    float diff = clamp(NdotL, 0.0, 1.0) * horizonShadow;
 
     vec3 H = normalize(V + L);
     
     // Cook-Torrance (n, v, l, alpha, F0) aplicado no oceano
-    float spec = cookTorrance(viewNormal, V, L, 0.15, 0.02) * (1.0 - oceanMask);
+    float spec = cookTorrance(viewNormal, V, L, 0.2, 0.02) * (1.0 - continentMask) * max(dot(viewNormal, L), 0.0);
 
     // Névoa atmosférica
     // Calculamos a distância da câmera ao horizonte
@@ -325,7 +327,7 @@ void main()
 
     vec3 hazeColor = mix(nightSky, dayHazeColor, smoothstep(-0.16, 0.14, sunHeight));
 
-    vec3 litColor = albedo * (0.2 + 0.8 * diff) + spec * specularColor * diff;
+    vec3 litColor = albedo * (0.2 + 0.8 * diff) + spec * specularColor;
     litColor = mix(litColor, hazeColor, hazeFactor);
 
     // tone mapping
